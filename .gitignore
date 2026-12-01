@@ -1,0 +1,28 @@
+# macOS
+.DS_Store
+._*
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Python (tools/build_pages.py)
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Vercel (created by `vercel link` / `vercel dev`)
+.vercel/
+
+# Secrets / local env — never commit
+.env
+.env.*
+
+# Logs
+*.log
