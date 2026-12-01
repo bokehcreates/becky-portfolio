@@ -72,7 +72,7 @@
 // Lightbox for project and DJ page galleries: click a photo to view it full size,
 // with previous/next buttons, arrow keys, Esc to close, and swipe on touch screens.
 (function () {
-    const items = Array.from(document.querySelectorAll('.film-gallery a, .dj-gallery a'));
+    const items = Array.from(document.querySelectorAll('.film-gallery a, .dj-reel a:not([data-clone])'));
     if (!items.length) return;
 
     const box = document.createElement('div');
@@ -128,6 +128,14 @@
         item.addEventListener('click', e => {
             e.preventDefault();
             open(i);
+        });
+    });
+
+    // DJ strip: the repeated copies open the matching original photo
+    document.querySelectorAll('.dj-reel a[data-clone]').forEach(clone => {
+        clone.addEventListener('click', e => {
+            e.preventDefault();
+            open(Number(clone.dataset.index));
         });
     });
 
