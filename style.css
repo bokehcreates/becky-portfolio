@@ -918,7 +918,8 @@
             position: absolute;
             inset: -40px; /* oversized so the blur has no soft edges */
             z-index: -2;
-            background: url("Assets/DJ/WhatsApp Image 2026-09-13 at 22.00.06 (2).jpeg") center / cover no-repeat;
+            /* small WebP copy of "WhatsApp Image 2026-09-13 at 22.00.06 (2).jpeg" — it's blurred, so 480px is plenty */
+            background: url("Assets/resized/dj-whatsapp-image-2026-09-13-at-22-00-06-2-480.webp") center / cover no-repeat;
             filter: blur(18px) saturate(1.2);
         }
 
@@ -968,6 +969,24 @@
         @keyframes tag-float {
             0%, 100% { transform: translateY(0); }
             50%      { transform: translateY(-6px); }
+        }
+
+        .dj-bookings {
+            position: relative;
+            margin-top: clamp(10px, 2vh, 20px);
+            font-size: 0.9em;
+            color: rgba(255, 255, 255, 0.85);
+            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        .dj-bookings a {
+            color: #fff;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+        }
+
+        .dj-bookings a:focus {
+            outline-color: #fff;
         }
 
         /* Rolling photo strip: the photos appear twice, and the track slides left by half its

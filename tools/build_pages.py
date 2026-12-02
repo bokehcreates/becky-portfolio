@@ -20,10 +20,34 @@ Assets/Films/<folder>/ (first image in the list = thumbnail), add it to GRID_ORD
 Requires macOS (uses the built-in `sips` tool to read image sizes).
 """
 import html, os, sys, subprocess
+from urllib.parse import quote
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from optimise_images import variant_path, planned_widths   # WebP copies made by tools/optimise_images.py
 
 # Project root: this script lives in <root>/tools/. An explicit path can be passed for testing.
 ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 F = "Assets/Films/"
+
+def img_size(path):
+    """(width, height) of an image (path relative to ROOT)."""
+    out = subprocess.run(["sips","-g","pixelWidth","-g","pixelHeight",os.path.join(ROOT,path)],capture_output=True,text=True).stdout
+    w,h = [int(l.split()[-1]) for l in out.splitlines()[1:3]]
+    return w, h
+
+def responsive(path, sizes):
+    """src + srcset + sizes for a photo. Lists the small WebP copies (if tools/optimise_images.py has
+    made them) plus the original, and `sizes` tells the browser how wide the photo displays, so it
+    downloads the smallest copy that is still sharp. Without copies it falls back to the original."""
+    w, _ = img_size(path)
+    copies = [(variant_path(path, cw), cw) for cw in planned_widths(w)
+              if os.path.exists(os.path.join(ROOT, variant_path(path, cw)))]
+    if not copies:
+        return f'src="{html.escape(path)}"'
+    candidates = copies + [(path, w)]
+    srcset = ", ".join(f"{quote(p)} {cw}w" for p, cw in candidates)
+    default = next((p for p, cw in copies if cw == 960), copies[-1][0])
+    return f'src="{quote(default)}" srcset="{html.escape(srcset)}" sizes="{sizes}"'
 
 def img_ratio(path):
     """Width / height of an image (path relative to ROOT)."""
@@ -32,7 +56,7 @@ def img_ratio(path):
     return round(w/h,3)
 
 def nav(active):
-    items = [("index.html","Showreel"),("film.html","Projects"),("dj.html","DJ"),("about.html","About"),("contact.html","Contact")]
+    items = [("index.html","Showreel"),("about.html","About"),("film.html","Projects"),("dj.html","DJ"),("contact.html","Contact")]
     return "\n".join(
         f'                <a href="{h}"{" class=\"active\"" if h==active else ""}>{t}</a>' for h,t in items)
 
@@ -93,7 +117,8 @@ films = [
       video=("https://www.youtube.com/embed/TaT5QH5ivTE?rel=0&modestbranding=1","Trailer"),
       kind="Documentary Short (2025)",
       sections=[
-        ("Synopsis","<p>A documentary short exploring Walthamstow Trades Hall's dancing community and its impact on working men's clubs today.</p>\n<p>An intimate peek into the vibrant dancing community of Walthamstow Trades Hall. The documentary serves as an anthropological exploration of connection, heritage and shared spaces.</p>"),
+        ("Synopsis","<p>An intimate peek into the vibrant dancing community of Walthamstow Trades Hall. The documentary serves as an anthropological exploration of connection, heritage and shared spaces.</p>"),
+        ("About the project","<p>Director and filmmaker of the documentary short exploring Walthamstow Trades Hall's dancing community and its impact on working men's clubs today.</p>"),
         ("Festivals &amp; Screenings","<ul class=\"detail-list\"><li>Adra Screendance Festival</li><li>Frame Rush Film Festival</li><li>Off Beat Folk Film Festival</li><li>Women X Festival &ndash; Honours List</li></ul>"),
         ("Reviews","<p>"+ext("https://danceartjournal.com/2026/10/05/reflecting-on-frame-rush-2026/","Reflecting on Frame Rush 2026")+", Dance Art Journal</p>"),
         ("Links","<p>"+ext("https://youtu.be/TaT5QH5ivTE","Watch the trailer on YouTube")+"</p>"),
@@ -114,7 +139,7 @@ films = [
         ("Production","<ul class=\"detail-list\"><li>Produced by Happy Dragons Theatre</li><li>Release date TBC</li></ul>"),
         ("Articles","<p>"+ext("https://www.abergavennychronicle.com/news/entertainment/happy-dragons-theatre-calls-for-volunteers-for-new-film-dance-894993","Happy Dragons Theatre calls for volunteers for new film")+", Abergavenny Chronicle</p>"),
       ]),
- dict(file="film4.html", title="Paraorchestra R&D with Aisha Naamani & Oliver Vibrans", folder="Aisha & Oli R&D",
+ dict(file="film4.html", title="Paraorchestra R&D with Aisha Naamani & Oliver Vibrans", short_title="Paraorchestra R&D", folder="Aisha & Oli R&D",
       images=["Paraorchestra R&D with Aisha Naamani & Oliver Vibrans_Main.jpeg","Paraorchestra R&D with Aisha Naamani & Oliver Vibrans _1.jpeg"],
       video=("https://www.instagram.com/reel/Dd38-7pIfc_/embed","Paraorchestra R&D reel on Instagram",True),
       kind="Research &amp; Development Project (2026)",
@@ -135,13 +160,14 @@ films = [
       kind="Promotional &amp; Archival Film",
       sections=[
         ("About the project","<p>Behind the scenes director of a promotional and archival video for The Empathy Museum's new show at the Southbank Centre.</p>"),
-        ("Links","<p>"+ext("https://www.empathymuseum.com/project/in-case-of-emergency/","In case of emergency &ndash; Empathy Museum")+"</p>"),
+        ("Links","<p>"+ext("https://www.empathymuseum.com/project/in-case-of-emergency/","In case of emergency (Empathy Museum)")+"</p>"),
       ]),
  dict(file="film7.html", title="Hours", folder="Hours",
       images=["IMAGE CREDIT_ JACY KEDDIE.jpg"], credit="Image credit: Jacy Keddie",
       video=("https://www.youtube.com/embed/1UKoD1TEnxE?rel=0&modestbranding=1","Hours"),
-      kind="Live Performance Film (2026)",
+      kind="Live Performance Capture (2026)",
       sections=[
+        ("Synopsis","<p>HOURS explores the sensation of trying to move forward without knowing how.</p>"),
         ("About the project","<p>Filmmaker for the live performance of a dance work at The Place, London, as part of Resolutions festival 2026.</p>"),
         ("Credits","<p>Choreographed by Rachel Elderkin</p>"),
         ("Links","<p>"+ext("https://youtu.be/1UKoD1TEnxE","Watch on YouTube")+"</p>"),
@@ -156,8 +182,10 @@ for f in films:
     def ratio(name):
         return img_ratio(F+f["folder"]+"/"+name)
     n = len(f["images"])
-    imgs = "\n".join(f'                        <a href="{src(f["folder"],i)}" class="gallery-item{' gallery-item--poster' if 'main' in i.lower() and ratio(i) < 1 else ''}"><img src="{src(f["folder"],i)}" alt="{alt} &ndash; photo {k} of {n}" loading="lazy"></a>' for k,i in enumerate(f["images"],1))
-    single = " film-gallery--single" if len(f["images"])==1 else ""
+    single = " film-gallery--single" if n==1 else ""
+    # how wide a photo displays (cells crop, so allow for wide photos filling the cell height)
+    gallery_sizes = "(max-width: 768px) 100vw, 630px" if n==1 else "(max-width: 768px) 66vw, 370px"
+    imgs = "\n".join(f'                        <a href="{src(f["folder"],i)}" class="gallery-item{' gallery-item--poster' if 'main' in i.lower() and ratio(i) < 1 else ''}"><img {responsive(F+f["folder"]+"/"+i, gallery_sizes)} alt="{alt} photo {k} of {n}" loading="lazy"></a>' for k,i in enumerate(f["images"],1))
     credit = f'\n                    <p class="image-credit">{f["credit"]}</p>' if f.get("credit") else ""
     secs = "\n\n".join(f'''                    <div>
                         <h4>{h}</h4>
@@ -201,17 +229,24 @@ def card_ratio(path):
 # so every image in a row has the same height. Short last rows are padded with invisible spacers.
 PER_ROW = 3
 ordered = sorted(films, key=lambda f: GRID_ORDER.index(f["file"]))
-def card(f):
+def card(f, row_sum):
     path = F+f["folder"]+"/"+f["images"][0]
-    return f'''                    <a href="{f["file"]}" class="project" style="--r: {card_ratio(path)}">
+    cr, ir = card_ratio(path), img_ratio(path)
+    # display width needed: card height x the wider of image/card shape (wide stills are cropped).
+    # Desktop row height = (min(viewport,1200) - 72px of padding/gaps) / sum of the row's card ratios.
+    sizes = (f"(max-width: 768px) calc((100vw - 40px) * {max(ir, cr)/cr:.2f}), "
+             f"calc((min(100vw, 1200px) - 72px) * {max(ir, cr)/row_sum:.3f})")
+    return f'''                    <a href="{f["file"]}" class="project" style="--r: {cr}">
                         <div class="project-image">
-                            <img src="{html.escape(path)}" alt="{html.escape(f["title"])}" loading="lazy">
+                            <img {responsive(path, sizes)} alt="{html.escape(f["title"])}" loading="lazy">
                         </div>
-                        <h3 class="project-title" title="{html.escape(f["title"])}">{html.escape(f["title"])}</h3>
+                        <h3 class="project-title" title="{html.escape(f["title"])}">{html.escape(f.get("short_title", f["title"]))}</h3>
                     </a>'''
 rows = []
 for i in range(0, len(ordered), PER_ROW):
-    chunk = [card(f) for f in ordered[i:i+PER_ROW]]
+    row = ordered[i:i+PER_ROW]
+    row_sum = sum(card_ratio(F+f["folder"]+"/"+f["images"][0]) for f in row) + 1.2 * (PER_ROW - len(row))  # spacers are 1.2
+    chunk = [card(f, row_sum) for f in row]
     chunk += ['                    <span class="project project--spacer" aria-hidden="true"></span>'] * (PER_ROW - len(chunk))
     rows.append('                <div class="projects-row">\n' + "\n".join(chunk) + '\n                </div>')
 cards = "\n\n".join(rows)
@@ -231,16 +266,19 @@ def reel_item(k, x, clone=False):
     src_ = html.escape("Assets/DJ/"+x)
     extra = f' data-clone data-index="{k-1}" tabindex="-1" aria-hidden="true"' if clone else ""
     alt = "" if clone else f"Bokeh DJing &ndash; photo {k} of {len(dj)}"
-    return f'                    <a href="{src_}"{extra}><img src="{src_}" alt="{alt}" loading="lazy"></a>'
+    path = "Assets/DJ/"+x
+    sizes = f"calc(clamp(200px, 35vh, 400px) * {img_ratio(path)})"   # strip height x photo shape
+    return f'                    <a href="{src_}"{extra}><img {responsive(path, sizes)} alt="{alt}" loading="lazy"></a>'
 # the strip is the photo set twice, so the loop is seamless; the copies are hidden from screen readers
 reel = "\n".join([reel_item(k,x) for k,x in enumerate(dj,1)] + [reel_item(k,x,True) for k,x in enumerate(dj,1)])
-genres = ["broken beat","house","afrobeat","disco","jazzy bops"]
+genres = ["broken beat","house","afrobeat","disco","jazzy bops","hip-hop"]
 tags = "\n".join(f'                <li>{g}</li>' for g in genres)
 open(os.path.join(ROOT,"dj.html"),"w").write(page("DJ","dj.html",f'''        <section class="bokeh-hero">
             <h2 class="bokeh-title">Bokeh</h2>
             <ul class="genre-tags" aria-label="Genres">
 {tags}
             </ul>
+            <p class="dj-bookings">For bookings / enquiries please contact <a href="mailto:bjohnsoncreative@outlook.com">bjohnsoncreative@outlook.com</a></p>
         </section>
 
         <section class="dj-reel" aria-label="Photos of Bokeh DJing">
