@@ -267,7 +267,7 @@ def reel_item(k, x, clone=False):
     extra = f' data-clone data-index="{k-1}" tabindex="-1" aria-hidden="true"' if clone else ""
     alt = "" if clone else f"Bokeh DJing &ndash; photo {k} of {len(dj)}"
     path = "Assets/DJ/"+x
-    sizes = f"calc(clamp(200px, 35vh, 400px) * {img_ratio(path)})"   # strip height x photo shape
+    sizes = f"calc(clamp(253px, 44.275vh, 506px) * {img_ratio(path)})"   # strip height x photo shape
     return f'                    <a href="{src_}"{extra}><img {responsive(path, sizes)} alt="{alt}" loading="lazy"></a>'
 # the strip is the photo set twice, so the loop is seamless; the copies are hidden from screen readers
 reel = "\n".join([reel_item(k,x) for k,x in enumerate(dj,1)] + [reel_item(k,x,True) for k,x in enumerate(dj,1)])

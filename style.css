@@ -1015,7 +1015,7 @@
 
         .dj-reel img {
             display: block;
-            height: clamp(200px, 35vh, 400px);
+            height: clamp(253px, 44.275vh, 506px);
             width: auto;
         }
 
